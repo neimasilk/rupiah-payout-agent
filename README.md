@@ -1,0 +1,84 @@
+# Rupiah Payout Agent
+
+An AI payout agent on **Celo mainnet** that turns dollar stablecoin income into **rupiah (IDRX)** for an Indonesian household. It converts USD₮ to IDRX through **Textile FX** request-for-quote and pays the rupiah out. It acts only through an **Altana session key** that the owner grants, caps, and can revoke at any time.
+
+Built for the Celo × Loops House hackathon **"Agents Open for Business"** (tracks: Stablecoin Corridors · Altana Smart Agentic Wallets).
+
+## The job it does
+
+I'm Mukhlis, a developer in Malang, Indonesia. My side income from hackathons, bounties and grants arrives in dollar stablecoins (USDC, USD₮, CELO). The household runs on rupiah. Until now, getting from one to the other was a manual chain of bridges, DEX swaps and an exchange account: about 40 minutes and several fees each time.
+
+The agent does that hop on Celo:
+
+1. **Convert.** It asks Textile FX for a firm USD₮ → IDRX quote, then fills it from the wallet in one atomic batch (`approve` exactly what the quote takes, then `executeBatch` on the Textile reactor).
+2. **Pay out.** It sends the IDRX to the household's wallet (my wife manages the household budget). IDRX is 1:1 with the rupiah and can be redeemed to a bank account through idrx.co.
+
+## Why it is safe to let an agent do this
+
+The owner key and the agent key are different keys with different powers.
+
+| | Owner (me) | Agent |
+|---|---|---|
+| Key | Wallet admin key, kept off the agent loop | Session key generated at grant time |
+| Can | Grant, authorise quotes, revoke | Only what the session allows |
+| Code | [`src/owner.ts`](src/owner.ts) | [`src/agent.ts`](src/agent.ts) |
+
+The session ([`src/config.ts`](src/config.ts), `SESSION_POLICY`) is enforced onchain by the Altana wallet, not by the agent's own code:
+
+- **Contract allowlist:** `approve` on USD₮, `execute` / `executeBatch` on the Textile reactor, `transfer` on IDRX. Nothing else.
+- **Spend caps per UTC day:** at most 1.2 USD₮ converted and 25,000 IDRX paid out.
+- **Expiry:** 7 days.
+- **Revocable:** `npm run owner -- revoke` removes the key. The agent's next action fails.
+
+Textile's proof of control (the TakerControl v1 signature) is signed by the owner, never by the agent. `owner authorize-quotes` writes a single-use proof with a nonce secret that Textile honours for about 12 hours. The agent spends it once and deletes it.
+
+## Onchain record (Celo mainnet)
+
+- **Wallet (Altana, EIP-7702):** [`0xd0DfA7d8074885830779e7B7D79af4a78cde3138`](https://celoscan.io/address/0xd0DfA7d8074885830779e7B7D79af4a78cde3138)
+- **ERC-8004 identity:** agent **#10205** in the registry `0x8004A169FB4a3325136EB29fA0ceB6D2e539a432`, registered by the wallet itself ([tx](https://celoscan.io/tx/0x8ea605870135f805469d1e2100a15e2ab7d2bc4aad38991e4975e22bb834a4e0))
+- **Attribution:** every transaction the wallet sends carries the ERC-8021 tag `altana,rupiah_payout,celo_d22dcd3fff3f`. You can check it with `verifyTx` from `@celo/attribution-tags`.
+
+| When (UTC) | What | Tx |
+|---|---|---|
+| 2026-12-01 23:53 | Owner grants the session key (caps, allowlist, 7-day expiry) | [0x09a7…e3e7](https://celoscan.io/tx/0x09a788e85daab9b8b972407996c1007566817650e22914d77ce1827a85fae3e7) |
+| 2026-12-01 23:57 | Agent converts 1 USD₮ → 18,386.13 IDRX on Textile FX (RFQ `rfq_9qDmLB5Z5vzW5Awk`) | [0x2276…fc82](https://celoscan.io/tx/0x22766cca4aacd8dd7431862562bbc5b4f941d7cc46a20eba664213e6105afc82) |
+| next | First household payout in IDRX | pending |
+
+Every action is also appended to [`activity/ledger.jsonl`](activity/ledger.jsonl) as it happens.
+
+## Run it
+
+Node 20+.
+
+```bash
+npm install
+export OWNER_KEY_FILE=/path/to/owner.key      # owner commands only
+
+npm run owner -- status                       # wallet, balances, session
+npm run owner -- grant                        # grant the capped session key
+npm run owner -- authorize-quotes             # single-use Textile proof (~12 h)
+
+npm run agent -- quote 1                      # indicative USD₮ → IDRX price
+npm run agent -- convert 1                    # convert 1 USD₮ via a firm Textile quote
+npm run agent -- pay 18000 0xRecipient "memo" # pay IDRX
+npm run agent -- payout 1 0xRecipient "memo"  # convert, then pay what arrived
+
+npm run owner -- revoke                       # stop the agent
+```
+
+The agent commands read only `.state/` (the session key and permissions, which are git-ignored). They never read the owner key.
+
+## Stack
+
+- [Altana SDK](https://docs.altana.network) (`@altananetwork/sdk`): smart agentic wallet, session keys, relay, ERC-8004 registration, ERC-8021 tags
+- [Textile FX RFQ API v2](https://fx-docs.textilecredit.com): USD₮ ↔ IDRX corridor on Celo, keyless wallet mode
+- [viem](https://viem.sh), TypeScript, [`@celo/attribution-tags`](https://github.com/celo-org/attribution-tags)
+
+## Disclosure
+
+- The household recipient is my wife, who manages our home budget. She holds her own wallet keys. The money the agent converts is my own stablecoin income, so this is a real transfer inside one family, not a market or arbitrage.
+- I wrote this project with an AI coding assistant (Claude Code). I own the decisions, the keys and the funds.
+
+## License
+
+MIT
