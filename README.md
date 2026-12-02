@@ -28,7 +28,7 @@ The owner key and the agent key are different keys with different powers.
 The session ([`src/config.ts`](src/config.ts), `SESSION_POLICY`) is enforced onchain by the Altana wallet, not by the agent's own code:
 
 - **Contract allowlist:** `approve` on USD₮, `execute` / `executeBatch` on the Textile reactor, `transfer` on IDRX. Nothing else.
-- **Spend caps per UTC day:** at most 1.2 USD₮ converted and 25,000 IDRX paid out.
+- **Spend caps per UTC day:** at most 1.2 USD₮ converted and 25,000 IDRX paid out. The Altana SDK adds a third cap for the fee token: at most 1 CELO per day on relay fees.
 - **Expiry:** 7 days.
 - **Revocable:** `npm run owner -- revoke` removes the key. The agent's next action fails.
 

@@ -209,7 +209,7 @@ function renderPolicy(nowMs) {
       meterRow("IDRX paid out today", use.idrx, capIdrx, CONFIG.idrx.decimals, "IDRX", 2),
     );
     fill("caps-note",
-      `The wallet enforces both caps onchain. They reset at 00:00 UTC, in ${fmtDuration((use.dayEnd - nowMs) / 1000)}. Today's use is added up from the activity ledger.`);
+      `The wallet enforces both caps onchain, plus a third one that limits relay fees to 1 CELO per day. They reset at 00:00 UTC, in ${fmtDuration((use.dayEnd - nowMs) / 1000)}. Today's use is added up from the activity ledger.`);
   } else {
     fill("caps", el("p", { class: "muted" }, "No session has been granted, so there are no caps to show."));
     fill("caps-note");
