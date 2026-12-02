@@ -88,7 +88,7 @@ The agent commands read only `.state/` (the session key and permissions, which a
 
 ## Disclosure
 
-- The household recipient is my wife, who manages our home budget. She holds her own wallet keys. The money the agent converts is my own stablecoin income, so this is a real transfer inside one family, not a market or arbitrage.
+- The household recipient is my wife, who manages our home budget. She holds her own wallet keys. The money the agent converts is my own. The first runs use small stablecoin balances that were left in my personal wallet and that I bridged to Celo; hackathon and bounty rewards are what the agent is meant for next. It is a real transfer inside one family, not a market or arbitrage.
 - I wrote this project with an AI coding assistant (Claude Code). I own the decisions, the keys and the funds.
 
 ## License
