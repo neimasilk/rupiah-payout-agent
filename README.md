@@ -6,6 +6,8 @@ Built for the Celo × Loops House hackathon **"Agents Open for Business"** (trac
 
 **Live dashboard: <https://neimasilk.github.io/rupiah-payout-agent/>** shows whether the agent can act right now, what it has moved, and what its session key allows. Your browser reads all of that from Celo mainnet.
 
+**Demo video (2:34):** <https://youtu.be/84P_0d-nq3U> walks through the status command, the dashboard, the conversion, the payout, and the revoke with the agent's refused payment.
+
 ## The job it does
 
 I'm Mukhlis, a developer in Malang, Indonesia. My side income from hackathons, bounties and grants arrives in dollar stablecoins (USDC, USD₮, CELO). The household runs on rupiah. Until now, getting from one to the other was a manual chain of bridges, DEX swaps and an exchange account: about 40 minutes and several fees each time.
