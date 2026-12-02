@@ -17,7 +17,7 @@ export const CELOSCAN_TX = "https://celoscan.io/tx/";
 
 /**
  * ERC-8021 attribution codes carried by every action the agent executes from the wallet.
- * Key-management transactions by the owner, such as the grant, are sent by the SDK without them.
+ * Key-management transactions by the owner, (the grant and the revoke) are sent by the SDK without them.
  * `celo_d22dcd3fff3f` is the code the "Agents Open for Business" hackathon issued to this entry.
  */
 export const ATTRIBUTION_CODES = ["rupiah_payout", "celo_d22dcd3fff3f"] as const;

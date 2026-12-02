@@ -30,7 +30,7 @@ The session ([`src/config.ts`](src/config.ts), `SESSION_POLICY`) is enforced onc
 - **Contract allowlist:** `approve` on USD₮, `execute` / `executeBatch` on the Textile reactor, `transfer` on IDRX. Nothing else.
 - **Spend caps per UTC day:** at most 1.2 USD₮ converted and 25,000 IDRX paid out. The Altana SDK adds a third cap for the fee token: at most 1 CELO per day on relay fees.
 - **Expiry:** 7 days.
-- **Revocable:** `npm run owner -- revoke` removes the key. The agent's next action fails.
+- **Revocable:** `npm run owner -- revoke` removes the key. The agent's next action fails (done on 2 Dec, see the record below).
 
 Textile's proof of control (the TakerControl v1 signature) is signed by the owner, never by the agent. `owner authorize-quotes` writes a single-use proof with a nonce secret that Textile honours for about 12 hours. The agent spends it once and deletes it.
 
@@ -38,15 +38,19 @@ Textile's proof of control (the TakerControl v1 signature) is signed by the owne
 
 - **Wallet (Altana, EIP-7702):** [`0xd0DfA7d8074885830779e7B7D79af4a78cde3138`](https://celoscan.io/address/0xd0DfA7d8074885830779e7B7D79af4a78cde3138)
 - **ERC-8004 identity:** agent **#10205** in the registry `0x8004A169FB4a3325136EB29fA0ceB6D2e539a432`, registered by the wallet itself ([tx](https://celoscan.io/tx/0x8ea605870135f805469d1e2100a15e2ab7d2bc4aad38991e4975e22bb834a4e0))
-- **Attribution:** every action the agent executes carries the ERC-8021 tag `altana,rupiah_payout,celo_d22dcd3fff3f`. You can check it with `verifyTx` from `@celo/attribution-tags`. Key-management transactions by the owner, such as the grant, are sent by the SDK without the tag.
+- **Attribution:** every action the agent executes carries the ERC-8021 tag `altana,rupiah_payout,celo_d22dcd3fff3f`. You can check it with `verifyTx` from `@celo/attribution-tags`. Key-management transactions by the owner (the grant and the revoke) are sent by the SDK without the tag.
 
 | When (UTC) | What | Tx |
 |---|---|---|
 | 2026-12-01 23:53 | Owner grants the session key (caps, allowlist, 7-day expiry) | [0x09a7…e3e7](https://celoscan.io/tx/0x09a788e85daab9b8b972407996c1007566817650e22914d77ce1827a85fae3e7) |
 | 2026-12-01 23:57 | Agent converts 1 USD₮ → 18,386.13 IDRX on Textile FX (RFQ `rfq_9qDmLB5Z5vzW5Awk`) | [0x2276…fc82](https://celoscan.io/tx/0x22766cca4aacd8dd7431862562bbc5b4f941d7cc46a20eba664213e6105afc82) |
 | 2026-12-02 16:45 | Agent pays 18,000 IDRX to the household wallet [`0x1b8F…f5ED`](https://celoscan.io/address/0x1b8Fb6D884660d6DD79E0C8e50f51c939AEBf5ED) | [0xdfeb…e583](https://celoscan.io/tx/0xdfeb5e2c11af49992869c9081a2f5e54186166c4b0d4466f51f97e2bba2ee583) |
+| 2026-12-02 16:58 | Owner revokes the session key | [0x5208…baef](https://celoscan.io/tx/0x52086bedf27cf39c5a6af99d1c6e4ad6236577be38e3b1d6d8b323f6ee3bbaef) |
+| 2026-12-02 16:58 | Agent tries to pay 1 IDRX with the revoked key: rejected, nothing moves | no transaction |
 
 Every action is also appended to [`activity/ledger.jsonl`](activity/ledger.jsonl) as it happens.
+
+After the revoke, the wallet's key list (`getKeys()`) holds only the owner's key. The agent still had 386.13 IDRX to send and its key file was untouched, but `npm run agent -- pay 1 …` stopped with `Key hash 0x9d5c…eb75 is unknown` and both balances stayed where they were.
 
 ## Dashboard
 
