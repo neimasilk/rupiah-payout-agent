@@ -44,7 +44,7 @@ Textile's proof of control (the TakerControl v1 signature) is signed by the owne
 |---|---|---|
 | 2026-12-01 23:53 | Owner grants the session key (caps, allowlist, 7-day expiry) | [0x09a7…e3e7](https://celoscan.io/tx/0x09a788e85daab9b8b972407996c1007566817650e22914d77ce1827a85fae3e7) |
 | 2026-12-01 23:57 | Agent converts 1 USD₮ → 18,386.13 IDRX on Textile FX (RFQ `rfq_9qDmLB5Z5vzW5Awk`) | [0x2276…fc82](https://celoscan.io/tx/0x22766cca4aacd8dd7431862562bbc5b4f941d7cc46a20eba664213e6105afc82) |
-| next | First household payout in IDRX | pending |
+| 2026-12-02 16:45 | Agent pays 18,000 IDRX to the household wallet [`0x1b8F…f5ED`](https://celoscan.io/address/0x1b8Fb6D884660d6DD79E0C8e50f51c939AEBf5ED) | [0xdfeb…e583](https://celoscan.io/tx/0xdfeb5e2c11af49992869c9081a2f5e54186166c4b0d4466f51f97e2bba2ee583) |
 
 Every action is also appended to [`activity/ledger.jsonl`](activity/ledger.jsonl) as it happens.
 
