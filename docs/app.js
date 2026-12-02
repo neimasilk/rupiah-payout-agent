@@ -171,11 +171,15 @@ function renderMoney() {
   const pending = chainPending();
   const bal = (units, decimals, maxFrac, minFrac = 0) => (units == null ? (pending ? "…" : "n/a") : fmtToken(units, decimals, maxFrac, minFrac));
   const unread = pending ? "Reading from Celo" : "Could not be read from Celo";
+  // Money is "waiting" only while the agent can still move it. Before Celo has answered, the page does not claim either.
+  const { grant, revoke } = sessionFromLedger(entries);
+  const active = sessionState({ grant, revoke, keys: state.chain?.keys ?? null, nowSec: Math.floor(Date.now() / 1000) }).state === "active";
+  const held = (waiting) => (active ? waiting : "Out of the agent's reach");
   fill("tiles",
     tile("Paid out to the household", fmtToken(t.paidIdrx, idrx.decimals, 2, t.paidIdrx ? 2 : 0), "IDRX",
       t.payouts ? `In ${t.payouts} payout${t.payouts === 1 ? "" : "s"}` : "No payout yet"),
-    tile("IDRX in the wallet", bal(b?.idrx, idrx.decimals, 2, 2), "IDRX", b?.idrx == null ? unread : "Waiting to be paid out"),
-    tile("USD₮ in the wallet", bal(b?.usdt, usdt.decimals, 4), "USD₮", b?.usdt == null ? unread : "Waiting to be converted"),
+    tile("IDRX in the wallet", bal(b?.idrx, idrx.decimals, 2, 2), "IDRX", b?.idrx == null ? unread : held("Waiting to be paid out")),
+    tile("USD₮ in the wallet", bal(b?.usdt, usdt.decimals, 4), "USD₮", b?.usdt == null ? unread : held("Waiting to be converted")),
     tile("CELO in the wallet", bal(b?.celo, 18, 4), "CELO", b?.celo == null ? unread : "Pays network and relay fees"),
   );
 }
