@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rupiah Payout Agent: live dashboard</title>
+<meta name="description" content="Live state of an AI payout agent on Celo that converts USD₮ to rupiah (IDRX) on Textile FX under a capped, revocable Altana session key.">
+<link rel="icon" href="logo.png">
+<style>
+  :root {
+    color-scheme: light;
+    --plane: #f9f9f9;
+    --surface: #ffffff;
+    --ink: #191919;
+    --ink-2: #666666;
+    --hairline: #e7e7e7;
+    --border: rgba(11, 11, 11, 0.10);
+    --accent: #257de0;
+    --link: #1757ac;
+    --good: #0aac23;
+    --warning: #fbb315;
+    --critical: #dc3c3d;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --plane: #0b0b0b;
+      --surface: #191919;
+      --ink: #efefef;
+      --ink-2: #9c9c9c;
+      --hairline: #303030;
+      --border: rgba(255, 255, 255, 0.10);
+      --accent: #338ced;
+      --link: #84b9f3;
+    }
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--plane);
+    color: var(--ink);
+    font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  .page { max-width: 1040px; margin: 0 auto; padding: 28px 20px 56px; }
+  a { color: var(--link); text-underline-offset: 2px; }
+  a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+  h1, h2, h3, p, dl, dd { margin: 0; }
+  code { overflow-wrap: anywhere; }
+  code, .mono { font: 13px/1.4 ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace; }
+  .muted { color: var(--ink-2); }
+  .small { font-size: 13px; }
+  .nowrap { white-space: nowrap; }
+
+  /* Header */
+  .top { display: flex; gap: 16px; align-items: flex-start; }
+  .top img { border-radius: 10px; flex: none; }
+  .top h1 { font-size: 24px; line-height: 1.2; font-weight: 650; letter-spacing: -0.01em; }
+  .lede { margin-top: 6px; max-width: 64ch; color: var(--ink-2); }
+  .top nav { margin-left: auto; display: flex; gap: 16px; white-space: nowrap; padding-top: 4px; }
+  .livebar { display: flex; align-items: center; gap: 12px; margin: 20px 0 12px; min-height: 32px; }
+  .live { display: flex; align-items: center; gap: 8px; color: var(--ink-2); font-size: 13px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--good); flex: none; }
+  button {
+    margin-left: auto; font: inherit; font-size: 13px; color: var(--ink);
+    background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 5px 12px; cursor: pointer;
+  }
+  button:hover { border-color: var(--ink-2); }
+  button:disabled { color: var(--ink-2); cursor: default; }
+
+  /* Cards */
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 22px 24px; margin-top: 16px; }
+  .card h2 { font-size: 16px; font-weight: 650; }
+  .card h3 { font-size: 13px; font-weight: 500; color: var(--ink-2); margin-top: 22px; }
+  .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); column-gap: 16px; align-items: start; }
+
+  /* Icons. Colour sits on the icon; the words beside it stay in the text ink. */
+  .icon { width: 1.15em; height: 1.15em; flex: none; vertical-align: -0.2em; }
+  .icon.good { color: var(--good); }
+  .icon.critical { color: var(--critical); }
+  .icon.warn { color: var(--warning); }
+  .icon.muted { color: var(--ink-2); }
+
+  /* Session */
+  .status { display: flex; align-items: center; gap: 10px; margin-top: 12px; font-size: 28px; line-height: 1.15; font-weight: 650; letter-spacing: -0.01em; }
+  #session-line { margin-top: 8px; max-width: 76ch; }
+  .facts { display: flex; flex-wrap: wrap; gap: 14px 40px; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--hairline); }
+  .facts dt { font-size: 13px; color: var(--ink-2); }
+
+  /* Figures: proportional digits for the big numbers, tabular only in table columns. */
+  .hero-label { margin-top: 14px; font-size: 13px; color: var(--ink-2); }
+  .hero-value { font-size: clamp(48px, 8vw, 60px); line-height: 1.05; font-weight: 650; letter-spacing: -0.02em; margin-top: 2px; overflow-wrap: anywhere; }
+  .unit { font-size: 0.45em; font-weight: 500; color: var(--ink-2); letter-spacing: 0; }
+  #hero-note { margin-top: 8px; color: var(--ink-2); max-width: 70ch; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 20px 32px; margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--hairline); }
+  .tile-label { font-size: 13px; color: var(--ink-2); }
+  .tile-value { font-size: 24px; line-height: 1.25; font-weight: 650; margin-top: 2px; overflow-wrap: anywhere; }
+  .tile-value .unit { font-size: 13px; }
+  .tile-note { font-size: 13px; color: var(--ink-2); margin-top: 2px; }
+  .price { font-size: 28px; line-height: 1.2; font-weight: 650; letter-spacing: -0.01em; margin-top: 12px; }
+  .price .unit { font-size: 15px; }
+  .note { margin-top: 8px; font-size: 13px; color: var(--ink-2); }
+  .para { margin-top: 8px; }
+
+  /* Meters: the fill carries the state, the track is a lighter step of the same hue. */
+  .meter-row { margin-top: 14px; }
+  .meter-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  .meter-figure { font-variant-numeric: tabular-nums; }
+  .meter-figure .icon { margin-right: 6px; }
+  .meter { --fill: var(--accent); height: 8px; border-radius: 4px; margin-top: 6px; background: color-mix(in oklab, var(--fill) 20%, var(--surface)); }
+  .meter[data-level="full"] { --fill: var(--warning); }
+  .meter i { display: block; height: 100%; border-radius: 4px; background: var(--fill); max-width: 100%; }
+
+  /* Tables */
+  .scroll { overflow-x: auto; margin-top: 10px; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 13px; font-weight: 500; color: var(--ink-2); padding: 0 16px 8px 0; border-bottom: 1px solid var(--hairline); white-space: nowrap; }
+  td { padding: 10px 16px 10px 0; border-bottom: 1px solid var(--hairline); vertical-align: top; }
+  tr:last-child td { border-bottom: 0; }
+  th:last-child, td:last-child { padding-right: 0; }
+  .num { font-variant-numeric: tabular-nums; }
+  .tag { display: inline-flex; align-items: center; gap: 6px; }
+  .tag .icon { vertical-align: 0; }
+  .line { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .chip { border: 1px solid var(--border); border-radius: 6px; padding: 2px 8px; }
+
+  footer { margin-top: 28px; font-size: 13px; color: var(--ink-2); }
+  footer p + p { margin-top: 8px; }
+
+  .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+  @media (max-width: 640px) {
+    .top { flex-wrap: wrap; }
+    .top nav { margin-left: 0; width: 100%; padding-top: 0; }
+    .card { padding: 18px 16px; }
+    .status { font-size: 24px; }
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-check" viewBox="0 0 20 20"><circle cx="10" cy="10" r="9" fill="currentColor"/><path d="M5.8 10.4l2.8 2.8 5.6-6" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-x" viewBox="0 0 20 20"><circle cx="10" cy="10" r="9" fill="currentColor"/><path d="M6.8 6.8l6.4 6.4M13.2 6.8l-6.4 6.4" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 5.8V10l2.8 1.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 20 20"><path d="M10 1.8l8.6 15.4H1.4z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M10 7.6v4.2" stroke="#0b0b0b" stroke-width="2" stroke-linecap="round"/><circle cx="10" cy="14.6" r="1.1" fill="#0b0b0b"/></symbol>
+</svg>
+
+<div class="page">
+  <header class="top">
+    <img src="logo.png" width="48" height="48" alt="">
+    <div>
+      <h1>Rupiah Payout Agent</h1>
+      <p class="lede">An AI agent on Celo that turns dollar stablecoin income into rupiah (IDRX) for an Indonesian household. It can act only through a session key that the owner caps, and can revoke at any time.</p>
+    </div>
+    <nav aria-label="Project links">
+      <a href="https://github.com/neimasilk/rupiah-payout-agent">Source on GitHub</a>
+      <a href="https://celoscan.io/address/0xd0DfA7d8074885830779e7B7D79af4a78cde3138">Wallet on Celoscan</a>
+    </nav>
+  </header>
+
+  <div class="livebar">
+    <div class="live" id="live" role="status">Reading Celo mainnet…</div>
+    <button type="button" id="refresh">Refresh</button>
+  </div>
+
+  <main>
+    <section class="card" aria-labelledby="h-session">
+      <h2 id="h-session">Can the agent act right now?</h2>
+      <div class="status" id="session-status" role="status">Checking…</div>
+      <p id="session-line" class="muted">Reading the wallet's key list from Celo.</p>
+      <dl class="facts" id="session-facts"></dl>
+    </section>
+
+    <section class="card" aria-labelledby="h-money">
+      <h2 id="h-money">Money moved</h2>
+      <div class="hero-label">Converted to rupiah so far</div>
+      <div class="hero-value" id="hero-value">…</div>
+      <p id="hero-note"></p>
+      <div class="tiles" id="tiles"></div>
+    </section>
+
+    <div class="two">
+      <section class="card" aria-labelledby="h-policy">
+        <h2 id="h-policy">What the session key allows</h2>
+        <h3>Spend caps per day</h3>
+        <div id="caps"></div>
+        <p class="note" id="caps-note"></p>
+        <h3>Allowed calls</h3>
+        <div class="scroll">
+          <table>
+            <caption class="visually-hidden">Contract calls the session key may make</caption>
+            <thead><tr><th scope="col">Function</th><th scope="col">On contract</th></tr></thead>
+            <tbody id="allowlist"></tbody>
+          </table>
+        </div>
+        <p class="note">The wallet rejects any other call from the session key. The grant is in <a href="https://github.com/neimasilk/rupiah-payout-agent/blob/main/src/owner.ts">src/owner.ts</a>.</p>
+      </section>
+
+      <div>
+        <section class="card" aria-labelledby="h-price">
+          <h2 id="h-price">USD₮ to IDRX on Textile FX</h2>
+          <div class="price" id="price-value">…</div>
+          <p class="note" id="price-note"></p>
+          <p class="para" id="last-fill"></p>
+        </section>
+
+        <section class="card" aria-labelledby="h-identity">
+          <h2 id="h-identity">Identity and attribution</h2>
+          <h3>ERC-8004 agent #10205</h3>
+          <div class="line" id="identity-status">Checking…</div>
+          <p class="note" id="identity-links"></p>
+          <h3>ERC-8021 codes on every agent action</h3>
+          <div class="chips" id="codes"></div>
+          <p class="note">The Tag column below looks for the hackathon code in the calldata of each transaction, read from Celo. Key-management transactions by the owner, such as the grant, are sent without the codes.</p>
+        </section>
+      </div>
+    </div>
+
+    <section class="card" aria-labelledby="h-activity">
+      <h2 id="h-activity">Activity</h2>
+      <p class="note" id="activity-count"></p>
+      <div class="scroll">
+        <table>
+          <caption class="visually-hidden">Onchain actions by the owner and the agent</caption>
+          <thead><tr><th scope="col">When</th><th scope="col">Who</th><th scope="col">What</th><th scope="col">Tag</th><th scope="col">Transaction</th></tr></thead>
+          <tbody id="activity"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p>Balances, the session check, the identity check and the Tag column are read from Celo mainnet by your browser over public RPC. Activity comes from <a href="https://github.com/neimasilk/rupiah-payout-agent/blob/main/activity/ledger.jsonl">activity/ledger.jsonl</a>, which the agent appends to after each onchain action. The Textile price is an indicative quote captured when the page was built.</p>
+    <p>The household recipient is the owner's wife, who holds her own wallet keys. The money converted is the owner's own stablecoin income. Built with an AI coding assistant for the Celo hackathon "Agents Open for Business". <span id="built"></span></p>
+  </footer>
+</div>
+<script type="module" src="app.js"></script>
+</body>
+</html>

@@ -4,6 +4,8 @@ An AI payout agent on **Celo mainnet** that turns dollar stablecoin income into 
 
 Built for the Celo × Loops House hackathon **"Agents Open for Business"** (tracks: Stablecoin Corridors · Altana Smart Agentic Wallets).
 
+**Live dashboard: <https://neimasilk.github.io/rupiah-payout-agent/>** shows whether the agent can act right now, what it has moved, and what its session key allows. Your browser reads all of that from Celo mainnet.
+
 ## The job it does
 
 I'm Mukhlis, a developer in Malang, Indonesia. My side income from hackathons, bounties and grants arrives in dollar stablecoins (USDC, USD₮, CELO). The household runs on rupiah. Until now, getting from one to the other was a manual chain of bridges, DEX swaps and an exchange account: about 40 minutes and several fees each time.
@@ -36,7 +38,7 @@ Textile's proof of control (the TakerControl v1 signature) is signed by the owne
 
 - **Wallet (Altana, EIP-7702):** [`0xd0DfA7d8074885830779e7B7D79af4a78cde3138`](https://celoscan.io/address/0xd0DfA7d8074885830779e7B7D79af4a78cde3138)
 - **ERC-8004 identity:** agent **#10205** in the registry `0x8004A169FB4a3325136EB29fA0ceB6D2e539a432`, registered by the wallet itself ([tx](https://celoscan.io/tx/0x8ea605870135f805469d1e2100a15e2ab7d2bc4aad38991e4975e22bb834a4e0))
-- **Attribution:** every transaction the wallet sends carries the ERC-8021 tag `altana,rupiah_payout,celo_d22dcd3fff3f`. You can check it with `verifyTx` from `@celo/attribution-tags`.
+- **Attribution:** every action the agent executes carries the ERC-8021 tag `altana,rupiah_payout,celo_d22dcd3fff3f`. You can check it with `verifyTx` from `@celo/attribution-tags`. Key-management transactions by the owner, such as the grant, are sent by the SDK without the tag.
 
 | When (UTC) | What | Tx |
 |---|---|---|
@@ -45,6 +47,16 @@ Textile's proof of control (the TakerControl v1 signature) is signed by the owne
 | next | First household payout in IDRX | pending |
 
 Every action is also appended to [`activity/ledger.jsonl`](activity/ledger.jsonl) as it happens.
+
+## Dashboard
+
+[The dashboard](https://neimasilk.github.io/rupiah-payout-agent/) is a static page ([`docs/`](docs/)) with three sources:
+
+- **Celo mainnet, read by the visitor's browser** over public RPC: balances, the ERC-8004 owner, the tag on each transaction, and the wallet's own key list (`getKeys()` on the Altana account). The session shows as active only while the wallet still holds the agent's key, so after `owner revoke` the page says "Revoked" without anyone editing it.
+- **[`activity/ledger.jsonl`](activity/ledger.jsonl)** for the list of actions and for today's use of the daily caps.
+- **An indicative Textile FX price** captured when the page is built (on every push and about once an hour). Textile's API does not answer cross-origin requests, so a browser cannot fetch it.
+
+`npm test` covers the page's decoding and ledger maths. `npm run site` builds it into `_site/`.
 
 ## Run it
 
